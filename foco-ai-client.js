@@ -42,7 +42,7 @@ async function request(payload,options={}){
    if(!done)throw new Error('La conexión se cerró antes de confirmar el trabajo completo. Puedes reintentarlo.');
   }else{done=await response.json()}
   check(job);if(typeof done.text!=='string'||!done.text.trim())throw new Error(done.error||'La IA no devolvió contenido utilizable.');
-  last={...done,verifiedAt:Date.now()};try{localStorage.setItem('foco_ai_usage_v1',JSON.stringify({provider:last.provider,model:last.model,usage:last.usage,maxOutputTokens:last.maxOutputTokens,quota:last.quota,verifiedAt:last.verifiedAt}))}catch{}
+  last={...done,verifiedAt:Date.now()};try{localStorage.setItem('foco_ai_usage_v1',JSON.stringify({provider:last.provider,model:last.model,usage:last.usage,maxOutputTokens:last.maxOutputTokens,quota:last.quota,quality:last.quality,verifiedAt:last.verifiedAt}))}catch{}
   view={phase:'complete',usage:done.usage||null,meta:done,error:''};emit();return done;
  }catch(error){if(current===job){view.phase='error';view.error=timedOut?'La solicitud tardó demasiado. Puedes reintentar con un apartado más breve.':error.name==='AbortError'?'Trabajo cancelado.':error.message;emit()}if(timedOut)throw new Error(view.error);throw error}
  finally{clearTimeout(timer);job.signal.removeEventListener('abort',abort);try{await reader?.cancel()}catch{}try{reader?.releaseLock()}catch{}if(own)end(job)}
@@ -50,7 +50,7 @@ async function request(payload,options={}){
 function sourceFor(topic){return String(topic?.originalSource&&topic.generatedSource===topic.text?topic.originalSource:topic?.text||'').trim()}
 function signature(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619)}return value.length+':'+(h>>>0).toString(36)}
 function artifact(topic,kind,text,result,source){
- const entry={id:crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),kind,title:({summary:'Resumen',outline:'Esquema',review:'Guía de repaso',structure:'Tema organizado',questions:'Preguntas nuevas'}[kind]||'Trabajo IA'),text:String(text).slice(0,120000),createdAt:Date.now(),sourceSignature:signature(source),provider:result?.provider||last?.provider||'',model:result?.model||last?.model||'',usage:result?.usage||last?.usage||null};
+ const entry={id:crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),kind,title:({summary:'Resumen',outline:'Esquema',review:'Guía de repaso',structure:'Tema organizado',questions:'Preguntas nuevas'}[kind]||'Trabajo IA'),text:String(text).slice(0,120000),createdAt:Date.now(),sourceSignature:signature(source),provider:result?.provider||last?.provider||'',model:result?.model||last?.model||'',usage:result?.usage||last?.usage||null,quality:result?.quality||last?.quality||null};
  topic.aiArtifacts=[entry,...(Array.isArray(topic.aiArtifacts)?topic.aiArtifacts:[])].slice(0,12);return entry;
 }
 function renderMarkdown(host,text){
@@ -73,6 +73,8 @@ function renderMeters(){
   const quota=meta?.quota,valid=quota&&Date.now()<(quota.resetAt||quota.observedAt+60000),box=host.querySelector('.foco-quota');box.hidden=!valid;
   if(valid){box.querySelector('p').textContent='Disponibles por minuto: '+quota.remaining.toLocaleString('es-ES')+' / '+quota.limit.toLocaleString('es-ES')+' tokens';const bar=box.querySelector('[role=progressbar]');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(quota.limit));bar.setAttribute('aria-valuenow',String(quota.remaining));bar.firstElementChild.style.width=(quota.remaining/quota.limit*100)+'%'}
   host.querySelector('.foco-quota-note').textContent=valid?'Dato del proveedor en la última respuesta. Otros usos del proyecto pueden cambiarlo.':'Cuota restante no disponible. El consumo de una tarea no indica el saldo diario del proyecto.';
+  let note=host.querySelector('.foco-quality-note');if(!note){note=document.createElement('p');note.className='foco-quality-note';host.appendChild(note)}
+  const quality=meta?.quality;note.hidden=!quality;note.textContent=quality?(quality.omittedBlocks?'Revisión de referencias: '+quality.omittedBlocks+' bloques apartados por falta de apoyo literal.':'Citas contrastadas con los apuntes. Revisa también la interpretación de la IA.'):'';
  });
  const el=document.getElementById('focoAiConnection');if(el)el.textContent=view.error|| (last?'Conexión verificada · '+last.provider+' · '+new Date(last.verifiedAt).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):connection?.ready?'Configurada: '+connection.provider+' · '+connection.model:'IA sin verificar');
 }

@@ -33,9 +33,12 @@ node tests/ai.test.cjs
 node tests/client.test.cjs
 node build.mjs
 node tests/app.test.cjs
+node tests/grounding.test.cjs
 ```
 
 La compilación publica solo la aplicación e incorpora una política de scripts con hashes. Los manejadores HTML existentes siguen permitidos mediante `script-src-attr`; los resultados nuevos de la IA se representan con nodos de texto y nunca como HTML ejecutable.
+
+Las estructuras y preguntas pasan además una comprobación de fragmentos contra los apuntes originales. Se apartan definiciones o clasificaciones sin apoyo literal y preguntas sin evidencia verificable. Los resúmenes, esquemas y guías deben incluir citas reales de los apuntes. Esta revisión comprueba referencias y evita ampliaciones detectables; no sustituye la revisión humana del significado de cada afirmación o pregunta.
 
 ## Datos y privacidad
 

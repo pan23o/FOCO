@@ -1,6 +1,7 @@
 'use strict';
 const {createPrompt}=require('../lib/foco-prompts.cjs');
 const {consumeSSE,usageFor,rateLimits}=require('../lib/foco-stream.cjs');
+const {groundStructured,checkResourceQuotes}=require('../lib/foco-grounding.cjs');
 const windows=new Map(),inFlight=new Set();
 const WINDOW=300000,MAX_BODY=240000,MAX_SOURCE=60000;
 const LIMITS={gemini:{structure:13000,questions:6500,ask:2200,resource:5000},groq:{structure:4096,questions:3000,ask:1200,resource:2200}};
@@ -110,11 +111,12 @@ module.exports=async function foco(req,res){
   if(!['STOP','stop'].includes(finish))throw new Error('Final incompleto.');
   let parsed;try{parsed=JSON.parse(raw)}catch{throw new Error('Formato inválido.')}
   if(typeof parsed.text!=='string'||!parsed.text.trim())throw new Error('Sin contenido.');
-  const result={text:parsed.text.trim(),...meta,usage,finishReason:finish};
+  const checked=['structure','questions'].includes(action)?groundStructured(parsed.text,String(payload.originalSource||text),action):action==='resource'?checkResourceQuotes(parsed.text.trim(),text):{text:parsed.text.trim(),quality:null};
+  const result={...checked,...meta,usage,finishReason:finish};
   if(sse){event('done',result);res.end()}else{res.statusCode=200;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(result))}
  }catch(e){
   if(res.destroyed||res.writableEnded)return;
-  const message=timedOut?'La IA tardó más de 52 segundos. No se aplicó una respuesta incompleta; puedes reintentar con un apartado más breve.':e.name==='AbortError'?'Solicitud cancelada.':e.code==='OUTPUT_LIMIT'||e.code==='BLOCKED'?e.message:'No se pudo completar la respuesta de la IA. Tus apuntes se conservan; vuelve a intentarlo.';
+  const message=timedOut?'La IA tardó más de 52 segundos. No se aplicó una respuesta incompleta; puedes reintentar con un apartado más breve.':e.name==='AbortError'?'Solicitud cancelada.':['OUTPUT_LIMIT','BLOCKED','GROUNDING'].includes(e.code)?e.message:'No se pudo completar la respuesta de la IA. Tus apuntes se conservan; vuelve a intentarlo.';
   if(started){event('error',{error:message,code:timedOut?'TIMEOUT':e.code||'STREAM_ERROR'});res.end()}else error(res,timedOut?504:502,message,timedOut?'TIMEOUT':'UPSTREAM_ERROR');
  }finally{clearTimeout(timeout);res.removeListener?.('close',onClose);slot.release();controller.abort()}
 };
