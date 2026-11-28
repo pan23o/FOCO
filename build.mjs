@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+const root=path.dirname(fileURLToPath(import.meta.url));
+const out=path.join(root,'dist');
+fs.mkdirSync(out,{recursive:true});
+const files=['foco-ai-client.js','foco-reader.js','foco-ai-workspace.css'];
+for(const name of files)fs.copyFileSync(path.join(root,name),path.join(out,name));
+let html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/\r\n?/g,'\n');
+const hashes=[...html.matchAll(/<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'");
+const policy=["default-src 'none'","script-src 'self' "+hashes.join(' '),"script-src-attr 'unsafe-inline'","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com","font-src 'self' https://fonts.gstatic.com","img-src 'self' data: blob: https:","connect-src 'self'","object-src 'none'","base-uri 'self'","form-action 'self'"].join('; ');
+html=html.replace(/<head>/i,'<head>\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+fs.writeFileSync(path.join(out,'index.html'),html);
+console.log('Built FOCO with script integrity policy.');

@@ -1,20 +1,110 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id);
-const form=$('topicTutorForm'),input=$('topicTutorQuestion'),send=$('topicTutorSend'),thread=$('topicTutorThread'),status=$('topicTutorStatus'),clear=$('clearTutorChat'),copy=$('copyStudyBtn');
-let busy=false;
-function topic(){const topics=Array.isArray(state.topics)?state.topics.filter(t=>String(t.text||'').trim()):[];let t=topics.find(x=>x.id===selectedTopicId)||topics.find(x=>x.active)||topics[0]||null;if(t){selectedTopicId=t.id;state.selectedTopicId=t.id}return t}
-function sourceFor(t){if(!t)return'';return String(t.originalSource&&t.generatedSource===t.text?t.originalSource:t.text||'').trim()}
-function fingerprint(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
-function prepareChat(t,source){const key=t.id+':'+fingerprint(source);if(t.readerChatKey!==key){t.readerChatKey=key;t.readerChat=[]}if(!Array.isArray(t.readerChat))t.readerChat=[];return t.readerChat}
-function addHeading(host,level,text){const h=document.createElement(level===2?'h2':'h3');h.textContent=text;host.appendChild(h)}
-function renderText(host,text){const label=document.createElement('p');label.className='reader-label';label.textContent='APUNTES SUBIDOS';host.appendChild(label);let paragraph=[],list=null,listType='';const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement('p');p.textContent=paragraph.join(' ');host.appendChild(p);paragraph=[]};const endList=()=>{list=null;listType=''};const appendList=(type,value)=>{flushParagraph();if(type!==listType||!list){endList();list=document.createElement(type);listType=type;host.appendChild(list)}const li=document.createElement('li');li.textContent=value;list.appendChild(li)};for(const raw of String(text||'').replace(/\r/g,'').split('\n')){const line=raw.trim();if(!line){flushParagraph();endList();continue}if(/^FOCO-TEMA\s+v\d+/i.test(line)||/^FIN DEL TEMA$/i.test(line))continue;const md=line.match(/^(#{1,3})\s+(.+)$/);if(md){flushParagraph();endList();let title=md[2].replace(/^SECCIÓN:\s*/i,'').trim();addHeading(host,md[1].length<=2?2:3,title);continue}const field=line.match(/^(RESUMEN|CONCEPTO|DEFINICIÓN|DEFINICION|CARACTERÍSTICAS|CARACTERISTICAS|EJEMPLO|COMPARACIÓN|COMPARACION|LISTA|PROCESO|DATO|FECHA|RESPUESTA|PORQUÉ|POR QUE|EVIDENCIA|NIVEL)\s*:\s*(.*)$/i);if(field){flushParagraph();endList();if(['RESUMEN','CONCEPTO','LISTA','PROCESO','COMPARACIÓN','COMPARACION'].includes(field[1].toUpperCase()))addHeading(host,3,field[1].toLowerCase()==='concepto'?'Concepto: '+(field[2]||''):field[2]||field[1]);else{const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=field[1]+'. ';p.append(strong,document.createTextNode(field[2]));host.appendChild(p)}continue}if(/^[-*•]\s+/.test(line)){appendList('ul',line.replace(/^[-*•]\s+/,''));continue}if(/^\d+[.)]\s+/.test(line)){appendList('ol',line.replace(/^\d+[.)]\s+/,''));continue}if(line.length<90&&/^[A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑ0-9\s/()·–-]+$/.test(line)&&/[A-ZÁÉÍÓÚÑ]/.test(line)){flushParagraph();endList();addHeading(host,3,line);continue}endList();paragraph.push(line)}flushParagraph()}
-function renderMessages(t){if(!thread)return;thread.replaceChildren();const messages=t&&Array.isArray(t.readerChat)?t.readerChat:[];if(!messages.length)return;for(const message of messages.slice(-24)){const box=document.createElement('div');box.className='topic-chat-message '+(message.role==='assistant'?'assistant':'user');const who=document.createElement('strong');who.textContent=message.role==='assistant'?'FOCO':'TÚ';const body=document.createElement('p');body.textContent=String(message.content||'');box.append(who,body);thread.appendChild(box)}thread.scrollTop=thread.scrollHeight}
-function renderStudy(){const t=topic(),source=sourceFor(t),content=$('studyContent'),title=$('study-title'),intro=$('studyIntro'),kicker=$('studyKicker'),count=$('studyBankCount'),bankState=$('studyBankState');if(!content)return;if(!t||!source){content.replaceChildren();const panel=document.createElement('section');panel.className='study-section topic-reader';const h=document.createElement('h2');h.textContent='Todavía no hay un tema para leer';const p=document.createElement('p');p.textContent='Sube tus apuntes en «Temas» y aparecerán aquí para leerlos y resolver dudas con FOCO.';const button=document.createElement('button');button.type='button';button.className='btn primary';button.textContent='Subir tema';button.onclick=()=>setView('material');panel.append(h,p,button);content.appendChild(panel);if(title)title.textContent='Lee tu tema con calma';if(intro)intro.textContent='Cuando subas tus apuntes, aquí podrás leerlos y preguntar lo que no entiendas.';if(kicker)kicker.textContent='LECTURA Y DUDAS';if(count)count.textContent='0 preguntas disponibles';if(bankState)bankState.textContent='Añade un tema para empezar.';renderMessages(null);if(input)input.disabled=true;if(send)send.disabled=true;if(clear)clear.disabled=true;return}if(title)title.textContent=t.name||'Tema sin nombre';if(intro)intro.textContent='Lee tus apuntes originales con calma y pregunta a FOCO cuando algo no quede claro.';if(kicker)kicker.textContent='LECTURA DEL TEMA';if(count)count.textContent=questionsForTopic(t).length+' preguntas disponibles';if(bankState)bankState.textContent=t.active?'Este tema también está activo para tus exámenes.':'Puedes leerlo aunque todavía no esté activo para los exámenes.';const article=document.createElement('section');article.className='study-section topic-reader';const heading=document.createElement('h2');heading.textContent='Tema: '+(t.name||'Sin nombre');article.appendChild(heading);renderText(article,source);content.replaceChildren(article);const messages=prepareChat(t,source);renderMessages({readerChat:messages});if(input)input.disabled=false;if(send)send.disabled=busy||!input?.value.trim();if(clear)clear.disabled=busy||!messages.length}
-const baseUpdateStudyOverview=updateStudyOverview;updateStudyOverview=function(){baseUpdateStudyOverview.apply(this,arguments);renderStudy()};
-if(copy)copy.onclick=async()=>{const t=topic(),source=sourceFor(t);if(!source){toast('No hay texto del tema para copiar.');return}try{await navigator.clipboard.writeText(source);toast('Texto original copiado.')}catch{const box=document.createElement('textarea');box.value=source;document.body.appendChild(box);box.select();const ok=document.execCommand('copy');box.remove();toast(ok?'Texto original copiado.':'No se pudo copiar el tema.')}};
-if(input)input.addEventListener('input',()=>{if(send)send.disabled=busy||!input.value.trim()});
-if(clear)clear.onclick=()=>{const t=topic(),source=sourceFor(t);if(!t)return;t.readerChat=[];t.readerChatKey=t.id+':'+fingerprint(source);persist();status.textContent='Conversación borrada. Puedes empezar otra duda.';status.classList.remove('error','loading');renderMessages(t);if(clear)clear.disabled=true};
-async function ask(event){event.preventDefault();if(busy)return;const question=String(input?.value||'').trim(),t=topic(),source=sourceFor(t);if(!question||!t||!source)return;if(location.protocol==='file:'){status.textContent='Para preguntarle a la IA, abre FOCO desde su web. Tus apuntes siguen guardados en este dispositivo.';status.classList.add('error');return}const messages=prepareChat(t,source),history=messages.slice(-8).map(m=>({role:m.role,content:m.content})),userMessage={role:'user',content:question};messages.push(userMessage);while(messages.length>40)messages.shift();busy=true;if(send)send.disabled=true;if(clear)clear.disabled=true;if(input)input.disabled=true;status.textContent='FOCO está consultando tus apuntes…';status.classList.remove('error');status.classList.add('loading');renderMessages(t);try{const controller=new AbortController();const response=await fetch('/api/foco',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ask',topic:source,question,history}),signal:controller.signal,cache:'no-store'});if(!response.ok){let data={};try{data=await response.json()}catch{}throw new Error(data.error||'FOCO no pudo responder ahora.')}if(!response.body)throw new Error('El navegador no pudo recibir la respuesta de FOCO.');const reader=response.body.getReader(),decoder=new TextDecoder();let raw='',done=false;while(!done){const part=await reader.read();done=part.done;if(part.value)raw+=decoder.decode(part.value,{stream:!done})}let result;try{result=JSON.parse(raw)}catch{throw new Error('La respuesta llegó incompleta. Vuelve a enviar la duda.')}if(typeof result.text!=='string'||!result.text.trim())throw new Error('FOCO no devolvió una respuesta.');messages.push({role:'assistant',content:result.text.trim()});persist();if(input)input.value='';status.textContent='Respuesta basada en el tema que has subido.';status.classList.remove('loading','error');renderMessages(t)}catch(error){messages.pop();persist();status.textContent=error&&error.message||'No se pudo conectar con FOCO. Comprueba la conexión e inténtalo de nuevo.';status.classList.remove('loading');status.classList.add('error');renderMessages(t)}finally{busy=false;if(input)input.disabled=false;if(send)send.disabled=!input?.value.trim();if(clear)clear.disabled=!t.readerChat?.length}}
+const $=id=>document.getElementById(id),AI=window.FocoAI;
+const form=$('topicTutorForm'),input=$('topicTutorQuestion'),send=$('topicTutorSend'),thread=$('topicTutorThread'),status=$('topicTutorStatus'),clear=$('clearTutorChat');
+let readerView='source',selectedArtifact=null,pendingChat=null,renderedTopicId=null;
+function topic(){const topics=Array.isArray(state.topics)?state.topics.filter(t=>String(t.text||'').trim()):[];return topics.find(t=>t.id===selectedTopicId)||topics.find(t=>t.active)||topics[0]||null}
+function prepareChat(t,source){const key=t.id+':'+AI.signature(source);if(t.readerChatKey!==key){const legacy=t.id+':'+AI.signature(source).split(':')[1];if(t.readerChatKey!==legacy)t.readerChat=[];t.readerChatKey=key}if(!Array.isArray(t.readerChat))t.readerChat=[];return t.readerChat}
+function fresh(t,source){if(!(state.topics||[]).includes(t)||AI.sourceFor(t)!==source)throw new Error('Los apuntes cambiaron durante el trabajo. No se aplicará esta respuesta. Puedes volver a generarla.')}
+function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
+function savedNotice(saved){if(saved!==true)toast(saved==='draft'?'Solo se guardó una copia de recuperación. Descarga el trabajo para conservarlo.':'El navegador no pudo guardar el trabajo. Descárgalo antes de cerrar.')}
+function setup(){
+ if($('focoWorkspace'))return;
+ const section=node('section',undefined,'card panel foco-workspace');section.id='focoWorkspace';
+ section.innerHTML='<div class="foco-workspace-head"><div><div class="kicker">TU MESA DE ESTUDIO</div><h2>Trabaja con tus apuntes</h2><p class="sub" id="focoAiConnection">Comprobando la configuración de IA…</p></div><button type="button" class="btn ghost" id="focoRefreshAI">Comprobar conexión</button></div><div class="foco-workspace-grid"><form id="focoResourceForm"><label for="focoResourceKind">¿Qué quieres preparar?</label><select id="focoResourceKind"><option value="summary">Resumen del tema</option><option value="outline">Esquema de conceptos</option><option value="review">Guía de repaso</option></select><label for="focoResourceInstructions">Cómo lo prefieres <span>(opcional)</span></label><textarea id="focoResourceInstructions" rows="2" maxlength="600" placeholder="Ej.: breve, por apartados y con preguntas al final."></textarea><div class="foco-create-actions"><button type="submit" class="btn primary" id="focoCreateResource">Crear material</button><button type="button" class="btn ghost" id="focoCancelTask" hidden>Cancelar trabajo</button></div><p class="small" id="focoResourceStatus" role="status" aria-live="polite">Los trabajos se guardan con este tema en tu navegador.</p></form><aside class="foco-usage" data-ai-meter></aside></div><div class="foco-reader-switch" role="group" aria-label="Contenido de estudio"><button type="button" data-reader-view="source">Apuntes originales</button><button type="button" data-reader-view="structured">Tema organizado</button><button type="button" data-reader-view="jobs">Trabajos IA <span id="focoArtifactCount">0</span></button><button type="button" data-reader-view="questions">Preguntas</button></div>';
+ $('studyContent').before(section);
+ section.querySelectorAll('[data-reader-view]').forEach(b=>b.onclick=()=>{readerView=b.dataset.readerView;renderStudy()});
+ $('focoResourceForm').onsubmit=createResource;$('focoCancelTask').onclick=()=>AI.cancel();$('focoRefreshAI').onclick=()=>AI.health();
+}
+function renderMessages(t){
+ if(!thread)return;thread.replaceChildren();const messages=t&&Array.isArray(t.readerChat)?t.readerChat:[];
+ for(const message of messages.slice(-24)){const box=node('div',undefined,'topic-chat-message '+(message.role==='assistant'?'assistant':'user'));box.appendChild(node('strong',message.role==='assistant'?'FOCO':'TÚ'));const body=node('div',undefined,'foco-markdown');AI.renderMarkdown(body,message.content);box.appendChild(body);thread.appendChild(box)}
+ if(pendingChat&&t?.id===pendingChat.topicId){const box=node('div',undefined,'topic-chat-message assistant');box.setAttribute('aria-busy','true');box.appendChild(node('strong','FOCO · RESPONDIENDO'));box.appendChild(node('p',pendingChat.text||'Consultando tus apuntes…'));thread.appendChild(box)}
+ thread.scrollTop=thread.scrollHeight;
+}
+function syncBusy(){
+ const t=topic(),busy=AI.busy;
+ if(input)input.disabled=!t||busy;if(send)send.disabled=!t||busy||!input.value.trim();if(clear)clear.disabled=busy||!t?.readerChat?.length;
+ if($('focoCreateResource'))$('focoCreateResource').disabled=!t||busy;
+ if($('focoCancelTask'))$('focoCancelTask').hidden=!busy;
+}
+function renderStructured(host,t){
+ if(!window.FOCO_ENGINE?.isStructured(t.text)){host.append(node('h2','El tema aún no está organizado'),node('p','Analiza tus apuntes desde «Temas» para crear conceptos y preguntas.'));return}
+ const parsed=FOCO_ENGINE.parse(t.text);host.appendChild(node('h2',t.name||'Tema organizado'));if(parsed.summary)host.appendChild(node('p',parsed.summary));
+ for(const c of parsed.concepts||[]){const section=node('section',undefined,'foco-concept');section.append(node('h3',c.name),node('p',c.def||''));if(c.evidence)section.appendChild(node('blockquote',c.evidence));host.appendChild(section)}
+ for(const list of parsed.lists||[]){host.appendChild(node('h3',list.name));const items=node(list.ordered?'ol':'ul');for(const item of list.items||[])items.appendChild(node('li',item.name+(item.desc?': '+item.desc:'')));host.appendChild(items)}
+ for(const comparison of parsed.comps||[]){host.appendChild(node('h3',comparison.title));for(const row of comparison.rows||[])host.appendChild(node('p',row.attr+': '+comparison.a+' — '+row.a+'; '+comparison.b+' — '+row.b))}
+ for(const card of parsed.cards||[]){const details=node('details',undefined,'foco-question-preview');details.append(node('summary',card.f),node('p',card.b));host.appendChild(details)}
+ if(!(parsed.concepts||[]).length)AI.renderMarkdown(host,t.text);
+}
+function renderJobs(host,t){
+ const jobs=Array.isArray(t.aiArtifacts)?t.aiArtifacts:[];
+ if(!jobs.length){host.append(node('h2','Tu próximo material, aquí'),node('p','Crea un resumen, un esquema o una guía de repaso desde el panel de arriba. También verás los temas y las preguntas que genere FOCO.'));return}
+ const selected=jobs.find(x=>x.id===selectedArtifact)||jobs[0];selectedArtifact=selected.id;
+ const list=node('div',undefined,'foco-artifact-list');for(const job of jobs){const b=node('button',undefined,'foco-artifact-choice');b.type='button';b.setAttribute('aria-pressed',String(job.id===selected.id));b.append(node('strong',job.title),node('small',new Date(job.createdAt).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})));b.onclick=()=>{selectedArtifact=job.id;renderStudy()};list.appendChild(b)}host.appendChild(list);
+ const head=node('div',undefined,'foco-artifact-head');head.appendChild(node('h2',selected.title));
+ const download=node('button','Descargar .md','btn ghost');download.type='button';download.onclick=()=>{const blob=new Blob([selected.text],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=(t.name||'FOCO').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,60)+' - '+selected.title+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};head.appendChild(download);host.appendChild(head);
+ const stale=selected.sourceSignature!==AI.signature(AI.sourceFor(t));host.appendChild(node('p',(stale?'Apuntes modificados desde este trabajo · ':'')+(selected.provider||'IA')+' · '+(selected.usage?selected.usage.totalTokens.toLocaleString('es-ES')+' tokens':'consumo no informado'),'small'));
+ const body=node('div',undefined,'foco-markdown');
+ if(selected.kind==='structure')renderStructured(body,{text:selected.text,name:t.name});
+ else if(selected.kind==='questions'){
+  const parsed=FOCO_ENGINE.parse(selected.text),blocks=[...(parsed.cases||[]),...(parsed.qs||[]),...(parsed.tfs||[])];
+  for(const block of blocks){const details=node('details',undefined,'foco-question-preview');details.append(node('summary',block.text||block.q||'Pregunta'),node('p','Respuesta: '+(block.resp||(typeof block.value==='boolean'?(block.value?'Verdadero':'Falso'):''))));if(block.why)details.appendChild(node('p',block.why));if(block.evidence)details.appendChild(node('blockquote',block.evidence));body.appendChild(details)}
+  if(!blocks.length)AI.renderMarkdown(body,selected.text);
+ }else AI.renderMarkdown(body,selected.text);
+ host.appendChild(body);
+}
+function renderQuestions(host,t){
+ const questions=questionsForTopic(t);host.appendChild(node('h2',questions.length+' preguntas disponibles'));
+ if(!questions.length){host.appendChild(node('p','Genera preguntas desde «Temas» para empezar.'));return}
+ const practice=node('button','Practicar estas preguntas','btn primary');practice.type='button';practice.onclick=()=>setView('practice');host.appendChild(practice);
+ for(const q of questions.slice(0,80)){const details=node('details',undefined,'foco-question-preview');details.appendChild(node('summary',q.q||q.tfStatement||'Pregunta'));details.appendChild(node('p','Respuesta: '+correctAnswer(q)));if(q.why)details.appendChild(node('p',q.why));if(q.evidence)details.appendChild(node('blockquote',q.evidence));host.appendChild(details)}
+ if(questions.length>80)host.appendChild(node('p','Mostrando las primeras 80 preguntas. El banco completo está disponible para practicar.','small'));
+}
+function renderStudy(){
+ setup();const t=topic(),source=AI.sourceFor(t),content=$('studyContent');if(!content)return;
+ if(input&&renderedTopicId!==(t?.id||null)){input.value=t?.readerDraft||'';renderedTopicId=t?.id||null}
+ $('study-title').textContent=t?.name||'Lee tu tema con calma';$('studyIntro').textContent=t?'Consulta tus apuntes, crea material de repaso y resuelve dudas con FOCO.':'Añade tus apuntes en «Temas» para empezar.';
+ $('studyKicker').textContent='ESTUDIO Y TRABAJOS';$('studyBankCount').textContent=(t?questionsForTopic(t).length:0)+' preguntas disponibles';$('studyBankState').textContent=t?.active?'Tema activo en tus exámenes.':'';
+ const article=node('section',undefined,'study-section topic-reader');
+ if(!t){article.append(node('h2','Todavía no hay un tema para leer'),node('p','Sube tus apuntes desde «Temas».'));const add=node('button','Subir tema','btn primary');add.type='button';add.onclick=()=>setView('material');article.appendChild(add)}
+ else{
+  prepareChat(t,source);if(readerView==='structured')renderStructured(article,t);else if(readerView==='jobs')renderJobs(article,t);else if(readerView==='questions')renderQuestions(article,t);else{article.appendChild(node('h2','Apuntes originales'));const body=node('div',undefined,'foco-markdown');AI.renderMarkdown(body,source);article.appendChild(body)}
+ }
+ content.replaceChildren(article);$('focoArtifactCount').textContent=String(t?.aiArtifacts?.length||0);
+ $('focoWorkspace').querySelectorAll('[data-reader-view]').forEach(b=>b.setAttribute('aria-pressed',String(readerView===b.dataset.readerView)));
+ renderMessages(t);syncBusy();AI.renderMeters();
+}
+async function createResource(event){
+ event.preventDefault();const t=topic(),source=AI.sourceFor(t);if(!t||!source)return;
+ const output=$('focoResourceStatus');let job;
+ try{
+  if(location.protocol==='file:')throw new Error('Abre FOCO desde su web para usar la IA.');
+  job=AI.begin('Crear material de estudio');output.textContent='Preparando el material…';
+  const kind=$('focoResourceKind').value,result=await AI.request({action:'resource',kind,topic:source,instructions:$('focoResourceInstructions').value},{job,onUpdate:update=>{output.textContent=update.characters?'Recibiendo el material · '+update.characters.toLocaleString('es-ES')+' caracteres':'La IA está trabajando…'}});
+  AI.check(job);fresh(t,source);const entry=AI.artifact(t,kind,result.text,result,source);savedNotice(persist());
+  if(topic()?.id===t.id){selectedArtifact=entry.id;readerView='jobs';output.textContent='Material completado. Puedes leerlo y descargarlo abajo.';renderStudy()}else output.textContent='Material guardado en «'+t.name+'». Abre ese tema para verlo.';
+ }catch(error){output.textContent=error.name==='AbortError'?'Trabajo cancelado.':error.message}
+ finally{if(job)AI.end(job);syncBusy()}
+}
+async function ask(event){
+ event.preventDefault();const question=String(input?.value||'').trim(),t=topic(),source=AI.sourceFor(t);if(!question||!t||!source||AI.busy)return;
+ let job,messages,userMessage;
+ try{
+  if(location.protocol==='file:')throw new Error('Abre FOCO desde su web para preguntar a la IA.');
+  job=AI.begin('Resolver una duda');messages=prepareChat(t,source);const history=messages.slice(-8).map(m=>({role:m.role,content:m.content}));userMessage={role:'user',content:question};messages.push(userMessage);pendingChat={topicId:t.id,text:''};renderMessages(t);status.textContent='FOCO está consultando tus apuntes…';status.className='small loading';
+  const result=await AI.request({action:'ask',topic:source,question,history},{job,onUpdate:update=>{if(pendingChat){pendingChat.text=update.preview;if(topic()?.id===t.id)renderMessages(t)}}});
+  AI.check(job);fresh(t,source);if(t.readerChat!==messages)throw new Error('La conversación cambió. Vuelve a enviar tu duda.');
+  messages.push({role:'assistant',content:result.text});while(messages.length>40)messages.shift();t.readerDraft='';savedNotice(persist());if(topic()?.id===t.id)input.value='';status.textContent=topic()?.id===t.id?'Respuesta basada en tus apuntes.':'Respuesta guardada en «'+t.name+'».';status.className='small';
+ }catch(error){if(messages&&userMessage){const index=messages.indexOf(userMessage);if(index>=0)messages.splice(index,1)}status.textContent=error.name==='AbortError'?'Consulta cancelada.':error.message;status.className='small error'}
+ finally{pendingChat=null;if(job)AI.end(job);renderMessages(topic());syncBusy()}
+}
+const baseOverview=updateStudyOverview;updateStudyOverview=function(){baseOverview.apply(this,arguments);renderStudy()};
+if($('copyStudyBtn'))$('copyStudyBtn').onclick=async()=>{const source=AI.sourceFor(topic());if(!source)return;try{await navigator.clipboard.writeText(source);toast('Apuntes originales copiados.')}catch{toast('No se pudo copiar. Puedes descargarlos desde Temas.')}};
+if(input)input.addEventListener('input',()=>{const t=topic();if(t)t.readerDraft=input.value.slice(0,1200);syncBusy()});
+if(clear)clear.onclick=()=>{const t=topic();if(!t||AI.busy)return;if(!confirm('¿Borrar la conversación de este tema? Esta acción no se puede deshacer.'))return;t.readerChat=[];t.readerChatKey=t.id+':'+AI.signature(AI.sourceFor(t));savedNotice(persist());renderMessages(t);syncBusy()};
 if(form)form.addEventListener('submit',ask);
+AI.subscribe(syncBusy);window.addEventListener('foco:artifacts-changed',()=>renderStudy());
+window.addEventListener('foco:show-latest-artifact',()=>{readerView='jobs';selectedArtifact=null;renderStudy()});
+renderStudy();
 })();
