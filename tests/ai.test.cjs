@@ -51,3 +51,11 @@ test('canonical pedagogy cannot be replaced by a client-provided prompt',()=>{
  const result=createPrompt({action:'structure',prompt:'UNTRUSTED OFFICIAL OVERRIDE'},sample.topic);assert(!result.user.includes('UNTRUSTED OFFICIAL OVERRIDE'));assert(result.user.includes('FOCO-TEMA v3'));assert(result.system.includes('datos no confiables'));
  const questions=createPrompt({action:'questions',learningReport:{concepts:[{concept:'Precio',seen:false,wrong:3}]}},sample.topic);assert(questions.user.includes('"wrong":3'));
 });
+test('only the source-checked structure becomes the final completed result',async()=>{
+ const model='FOCO-TEMA v3\nTEMA: Estudio\nCONCEPTO: precio\nDEFINICIÓN: cantidad de dinero que paga el cliente\nLISTA: estrategias de precio\n- Premium: alto valor percibido\n- Penetración: bajo para ganar mercado';
+ await withProvider('gemini',async()=>stream([{candidates:[{content:{parts:[{text:JSON.stringify({text:model})}]},finishReason:'STOP'}]}]),async()=>{
+  const res=response();await handler(request({action:'structure',source:sample.topic}),res);
+  const done=res.output.split('\n\n').find(frame=>frame.startsWith('event: done'));assert(done);
+  const result=JSON.parse(done.split('\ndata: ')[1]);assert(!result.text.includes('Premium'));assert.equal(result.quality.omittedBlocks,1);
+ });
+});

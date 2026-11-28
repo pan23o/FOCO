@@ -45,6 +45,7 @@ function renderJobs(host,t){
  const head=node('div',undefined,'foco-artifact-head');head.appendChild(node('h2',selected.title));
  const download=node('button','Descargar .md','btn ghost');download.type='button';download.onclick=()=>{const blob=new Blob([selected.text],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=(t.name||'FOCO').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,60)+' - '+selected.title+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};head.appendChild(download);host.appendChild(head);
  const stale=selected.sourceSignature!==AI.signature(AI.sourceFor(t));host.appendChild(node('p',(stale?'Apuntes modificados desde este trabajo · ':'')+(selected.provider||'IA')+' · '+(selected.usage?selected.usage.totalTokens.toLocaleString('es-ES')+' tokens':'consumo no informado'),'small'));
+ if(selected.quality)host.appendChild(node('p',selected.quality.omittedBlocks?'Se apartaron '+selected.quality.omittedBlocks+' bloques sin apoyo literal suficiente.':'Citas contrastadas con los apuntes; revisa las interpretaciones de la IA.','small foco-quality-note'));
  const body=node('div',undefined,'foco-markdown');
  if(selected.kind==='structure')renderStructured(body,{text:selected.text,name:t.name});
  else if(selected.kind==='questions'){
