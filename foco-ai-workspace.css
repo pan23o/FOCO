@@ -1,0 +1,72 @@
+.foco-workspace{margin-bottom:16px}
+.foco-workspace-head,.foco-usage-head,.foco-artifact-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.foco-workspace-head h2{margin:6px 0;font-size:1.4rem;letter-spacing:-.03em}
+.foco-workspace-head .sub{margin:6px 0 0;font-size:.82rem;line-height:1.5}
+.foco-workspace-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+#focoResourceForm{display:grid;gap:10px;min-width:0}
+#focoResourceForm label{font-size:.83rem;font-weight:700;color:var(--ink)}
+#focoResourceForm label span{font-weight:400;color:var(--muted)}
+#focoResourceForm select,#focoResourceForm textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#0d1610;color:var(--ink);font:inherit;font-size:.9rem;line-height:1.5}
+#focoResourceForm textarea{resize:vertical;min-height:78px}
+#focoResourceForm :is(select,textarea):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.foco-create-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px}
+#focoResourceStatus{margin:2px 0 0;min-height:2.5em;line-height:1.5}
+.foco-usage{min-width:0;padding:17px 18px;border:1px solid #355340;border-radius:12px;background:linear-gradient(140deg,#16251b,#0f1913)}
+.foco-usage-title{font-size:.84rem;color:var(--ink)}
+.foco-provider{font-size:.74rem;color:var(--green);padding:4px 8px;border:1px solid #36583f;border-radius:7px;overflow-wrap:anywhere}
+.foco-usage p{font-size:.78rem;line-height:1.6;color:var(--muted);margin:11px 0}
+.foco-usage .foco-token-count{font-variant-numeric:tabular-nums;color:#c0d9c8}
+.foco-usage .foco-quota-note{font-size:.72rem;margin-bottom:0;color:#a0b2a6}
+.foco-token-track{height:7px;border-radius:20px;background:#25372a;overflow:hidden}
+.foco-token-track>span{display:block;height:100%;width:0;background:var(--green);border-radius:inherit;transition:width .3s ease}
+.foco-token-track.indeterminate>span{animation:foco-token-wait 1.6s ease-in-out infinite}
+.foco-quota{padding-top:6px;border-top:1px solid #2b4132;margin-top:14px}
+.foco-quota .foco-token-track>span{background:#8dccb3}
+@keyframes foco-token-wait{from{transform:translateX(-100%)}to{transform:translateX(420%)}}
+.foco-reader-switch{display:flex;gap:5px;flex-wrap:wrap;padding-top:20px;margin-top:20px;border-top:1px solid var(--line)}
+.foco-reader-switch button{min-height:42px;padding:9px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;cursor:pointer}
+.foco-reader-switch button[aria-pressed=true]{background:#1c3826;border-color:#3c694a;color:#b4efc4}
+.foco-reader-switch button:hover{background:#1b2d21;color:var(--ink)}
+.foco-reader-switch button span{font-size:.7rem;margin-left:4px;opacity:.8}
+.foco-artifact-list{display:flex;gap:9px;overflow:auto;padding-bottom:12px;margin-bottom:16px;scrollbar-width:thin}
+.foco-artifact-choice{flex:0 0 auto;min-width:140px;max-width:220px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#132018;color:var(--ink);text-align:left;cursor:pointer}
+.foco-artifact-choice[aria-pressed=true]{border-color:var(--green);background:#1b3524}
+.foco-artifact-choice strong,.foco-artifact-choice small{display:block;overflow-wrap:anywhere}
+.foco-artifact-choice small{margin-top:6px;color:var(--muted);font-size:.73rem}
+.foco-artifact-head{margin-bottom:12px;align-items:flex-start}
+.foco-artifact-head h2{margin-top:5px}
+.foco-markdown{overflow-wrap:anywhere;line-height:1.8}
+.foco-markdown p,.foco-markdown li{white-space:pre-wrap;line-height:1.8;color:#cad9cf}
+.foco-markdown h2{font-size:1.25rem;line-height:1.4;margin:24px 0 12px}
+.foco-markdown h3{font-size:1.02rem;line-height:1.5;margin:20px 0 8px}
+.foco-markdown ul,.foco-markdown ol{padding-left:22px}
+.foco-markdown strong{color:var(--ink)}
+.foco-concept{padding:12px 0;border-top:1px solid var(--line)}
+.foco-question-preview{margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.foco-question-preview summary{padding:15px;font-size:.92rem;line-height:1.6;cursor:pointer}
+.foco-question-preview p,.foco-question-preview blockquote{margin:12px 16px;line-height:1.7}
+.topic-reader blockquote{margin-left:0;padding:10px 15px;border-left:3px solid var(--green);background:#18291e;color:#b3c8bb;font-size:.87rem}
+.foco-ai-dialog{max-height:92dvh;overflow-y:auto;scrollbar-width:thin}
+.foco-ai-dialog .foco-usage{margin:18px 0}
+.foco-ai-percent{white-space:nowrap;font-size:.75rem}
+.foco-ai-dialog .help-actions{flex-wrap:wrap}
+[data-ai-meter] [hidden],#focoCancelTask[hidden],#focoAiViewWork[hidden]{display:none!important}
+.foco-workspace button:focus-visible,.foco-artifact-choice:focus-visible,.foco-question-preview summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:760px){.foco-workspace-grid{grid-template-columns:minmax(0,1fr);gap:18px}.foco-workspace-head{align-items:flex-start;flex-direction:column;gap:10px}.foco-reader-switch{gap:4px}.foco-reader-switch button{padding:9px 10px;font-size:.76rem}.foco-artifact-head{flex-direction:column;gap:5px}.foco-usage{padding:14px}.foco-markdown{font-size:.92rem}.foco-ai-dialog{max-height:90dvh}}
+@media print{.foco-workspace,.topic-tutor,.foco-artifact-list,.foco-artifact-head button{display:none!important}.foco-markdown p,.foco-markdown li,.foco-markdown strong{color:#111!important}.topic-reader blockquote{background:#fff;color:#333;border-color:#777}}
+@media(prefers-reduced-motion:reduce){.foco-token-track>span{animation:none!important;transition:none!important}}
+
+/* Keep intrinsic widths from stretching the single-column mobile workspace. */
+.main,.view,.study-content,.topic-tutor-thread{min-width:0}
+.foco-workspace,.study-hero,.topic-tutor{max-width:100%;box-sizing:border-box}
+.foco-usage p,.study-hero h1,.topic-chat-message{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .layout{grid-template-columns:minmax(0,1fr)!important}
+ .side{min-width:0;max-width:100%;box-sizing:border-box}
+ .side .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;overflow:visible}
+ .side .nav button{min-width:0;justify-content:center;gap:4px;padding:10px 5px;font-size:.8rem}
+ .study-content{grid-template-columns:minmax(0,1fr)}
+ .study-status{flex-wrap:wrap}
+ .study-actions .btn{flex:1 1 44%;min-width:0;font-size:.78rem;padding:10px 8px}
+ .foco-workspace-head>div,.foco-artifact-head>h2{min-width:0;max-width:100%}
+}
